@@ -119,7 +119,8 @@ describe('bubble-panel-renderer', () => {
           preview: 'Message 1',
           timestamp: Date.now(),
           isRead: false,
-          chatUrl: 'https://chat.google.com',
+          conversationId: 'dm/alice',
+          chatUrl: 'https://chat.google.com/dm/alice',
         },
         {
           id: 'msg-2',
@@ -128,7 +129,8 @@ describe('bubble-panel-renderer', () => {
           preview: 'Message 2',
           timestamp: Date.now(),
           isRead: false,
-          chatUrl: 'https://chat.google.com',
+          conversationId: 'dm/bob',
+          chatUrl: 'https://chat.google.com/dm/bob',
         },
       ];
 
@@ -146,7 +148,8 @@ describe('bubble-panel-renderer', () => {
         preview: `Message ${i}`,
         timestamp: Date.now() - i * 60000,
         isRead: false,
-        chatUrl: 'https://chat.google.com',
+        conversationId: `conv-${i}`,
+        chatUrl: `https://chat.google.com/dm/conv-${i}`,
       }));
 
       mockState.messages = messages;
@@ -171,7 +174,7 @@ describe('bubble-panel-renderer', () => {
           preview: 'First message',
           timestamp: now - 3000000, // Oldest
           isRead: false,
-          chatUrl: 'https://chat.google.com',
+          chatUrl: 'https://chat.google.com/dm/alice',
         },
         {
           id: 'msg-2',
@@ -180,7 +183,7 @@ describe('bubble-panel-renderer', () => {
           preview: 'Second message',
           timestamp: now - 1000000, // Middle
           isRead: false,
-          chatUrl: 'https://chat.google.com',
+          chatUrl: 'https://chat.google.com/dm/bob',
         },
         {
           id: 'msg-3',
@@ -189,7 +192,7 @@ describe('bubble-panel-renderer', () => {
           preview: 'Latest message',
           timestamp: now, // Newest
           isRead: false,
-          chatUrl: 'https://chat.google.com',
+          chatUrl: 'https://chat.google.com/dm/charlie',
         },
       ];
 

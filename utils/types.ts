@@ -2,6 +2,8 @@
 export interface ChatMessage {
   id: string;
   accountId: string;
+  /** Unique identifier for the conversation (room/dm path or generated) */
+  conversationId?: string;
   senderName: string;
   senderAvatar?: string;
   preview: string;

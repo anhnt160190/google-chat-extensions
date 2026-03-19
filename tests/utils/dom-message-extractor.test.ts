@@ -104,5 +104,105 @@ describe('dom-message-extractor', () => {
 
       expect(messages.length).toBe(0);
     });
+
+    it('extracts sender name from sibling element in group chats', () => {
+      // Group chat structure: sender header is a sibling above the message
+      const container = document.createElement('div');
+      container.setAttribute('role', 'listitem');
+
+      // Sender header (sibling above message)
+      const senderHeader = document.createElement('div');
+      const senderSpan = document.createElement('span');
+      senderSpan.setAttribute('data-hovercard-id', 'bob@gmail.com');
+      senderSpan.textContent = 'Bob';
+      senderHeader.appendChild(senderSpan);
+      container.appendChild(senderHeader);
+
+      // Message element (no sender info inside)
+      const msgEl = document.createElement('div');
+      msgEl.setAttribute('data-message-id', 'msg-group-1');
+      const body = document.createElement('div');
+      body.setAttribute('data-message-text', '');
+      body.textContent = 'Hello from group chat';
+      msgEl.appendChild(body);
+      container.appendChild(msgEl);
+
+      const messages = extractMessagesFromMutations(
+        [makeMutation([container])],
+        'account@gmail.com',
+        new Set(),
+      );
+
+      expect(messages.length).toBeGreaterThan(0);
+      expect(messages[0].senderName).toBe('Bob');
+    });
+
+    it('extracts sender name from parent element in group chats', () => {
+      // Alternate group chat structure: sender info in parent's child
+      const parent = document.createElement('div');
+
+      // Sender info as a child of the parent
+      const senderDiv = document.createElement('div');
+      senderDiv.setAttribute('data-sender-name', 'Carol');
+      parent.appendChild(senderDiv);
+
+      // Message element
+      const msgEl = document.createElement('div');
+      msgEl.setAttribute('data-message-id', 'msg-group-2');
+      const body = document.createElement('div');
+      body.setAttribute('data-message-text', '');
+      body.textContent = 'Message in group conversation';
+      msgEl.appendChild(body);
+      parent.appendChild(msgEl);
+
+      const messages = extractMessagesFromMutations(
+        [makeMutation([parent])],
+        'account@gmail.com',
+        new Set(),
+      );
+
+      expect(messages.length).toBeGreaterThan(0);
+      expect(messages[0].senderName).toBe('Carol');
+    });
+
+    it('skips other messages when searching siblings for sender', () => {
+      // Multiple messages under same sender header
+      const container = document.createElement('div');
+
+      const senderHeader = document.createElement('div');
+      const senderSpan = document.createElement('span');
+      senderSpan.setAttribute('data-hovercard-id', 'dave@gmail.com');
+      senderSpan.textContent = 'Dave';
+      senderHeader.appendChild(senderSpan);
+      container.appendChild(senderHeader);
+
+      // First message
+      const msg1 = document.createElement('div');
+      msg1.setAttribute('data-message-id', 'msg-g-1');
+      const body1 = document.createElement('div');
+      body1.setAttribute('data-message-text', '');
+      body1.textContent = 'First message from Dave';
+      msg1.appendChild(body1);
+      container.appendChild(msg1);
+
+      // Second message (should still find Dave as sender)
+      const msg2 = document.createElement('div');
+      msg2.setAttribute('data-message-id', 'msg-g-2');
+      const body2 = document.createElement('div');
+      body2.setAttribute('data-message-text', '');
+      body2.textContent = 'Second message from Dave';
+      msg2.appendChild(body2);
+      container.appendChild(msg2);
+
+      const messages = extractMessagesFromMutations(
+        [makeMutation([container])],
+        'account@gmail.com',
+        new Set(),
+      );
+
+      expect(messages.length).toBe(2);
+      expect(messages[0].senderName).toBe('Dave');
+      expect(messages[1].senderName).toBe('Dave');
+    });
   });
 });

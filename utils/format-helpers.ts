@@ -28,3 +28,21 @@ export function escapeHtml(str: string): string {
     .replace(/"/g, '&quot;')
     .replace(/'/g, '&#39;');
 }
+
+/**
+ * Deduplicate messages by conversation, keeping only the latest per conversation.
+ * Uses conversationId if available, falls back to chatUrl.
+ */
+export function getLatestPerConversation<T extends { conversationId?: string; chatUrl: string; timestamp: number }>(
+  messages: T[],
+): T[] {
+  const byConversation = new Map<string, T>();
+  for (const msg of messages) {
+    const key = msg.conversationId || msg.chatUrl;
+    const existing = byConversation.get(key);
+    if (!existing || msg.timestamp > existing.timestamp) {
+      byConversation.set(key, msg);
+    }
+  }
+  return [...byConversation.values()];
+}

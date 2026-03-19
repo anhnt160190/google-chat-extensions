@@ -1,7 +1,7 @@
 import type { ExtensionState, ChatMessage, AccountInfo, ExtensionSettings } from '@/utils/types';
 import { getFullState } from '@/utils/storage-manager';
 import { sendToBackground } from '@/utils/message-bus';
-import { getInitials, formatRelativeTime, escapeHtml } from '@/utils/format-helpers';
+import { getInitials, formatRelativeTime, escapeHtml, getLatestPerConversation } from '@/utils/format-helpers';
 import { POPUP_CSS } from './popup-styles';
 
 let state: ExtensionState;
@@ -70,9 +70,13 @@ function renderMessages(): string {
     return '<div class="empty"><span>No messages yet</span><span style="font-size:12px">Open chat.google.com to start monitoring</span></div>';
   }
 
-  // Group messages by account
+  // Show only the latest message per conversation (group chat shows 1 row)
+  const latestMessages = getLatestPerConversation(state.messages)
+    .sort((a, b) => b.timestamp - a.timestamp);
+
+  // Group by account for display sections
   const groups = new Map<string, ChatMessage[]>();
-  for (const msg of state.messages.sort((a, b) => b.timestamp - a.timestamp)) {
+  for (const msg of latestMessages) {
     const list = groups.get(msg.accountId) ?? [];
     list.push(msg);
     groups.set(msg.accountId, list);
@@ -81,7 +85,9 @@ function renderMessages(): string {
   let html = '';
   for (const [accountId, msgs] of groups) {
     const account = state.accounts.find((a) => a.id === accountId);
-    const unread = msgs.filter((m) => !m.isRead).length;
+    // Count all unread (not just latest) for the badge
+    const allAccountMsgs = state.messages.filter((m) => m.accountId === accountId);
+    const unread = allAccountMsgs.filter((m) => !m.isRead).length;
     const label = account?.email?.split('@')[0] || accountId;
 
     html += `<div class="account-section">
