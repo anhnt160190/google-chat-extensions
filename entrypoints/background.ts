@@ -60,7 +60,7 @@ export default defineBackground(() => {
     if (account) {
       await saveAccount({ ...account, isActive: false, tabId: undefined });
       const updated = await getFullState();
-      broadcastToTabs('STATE_UPDATED', updated);
+      await broadcastToTabs('STATE_UPDATED', updated);
     }
   });
 
@@ -98,14 +98,14 @@ async function handleNewMessages(payload: NewMessagesPayload): Promise<void> {
 
   const state = await getFullState();
   console.log('[GG Chat BG] Saved', payload.messages.length, 'messages, total:', state.messages.length);
-  broadcastToTabs('STATE_UPDATED', state);
+  await broadcastToTabs('STATE_UPDATED', state);
 }
 
 async function handleMessagesRead(payload: MessagesReadPayload): Promise<void> {
   await markAsRead(payload.messageIds);
   await refreshBadge();
   const state = await getFullState();
-  broadcastToTabs('STATE_UPDATED', state);
+  await broadcastToTabs('STATE_UPDATED', state);
 }
 
 async function handleAccountConnected(
@@ -116,14 +116,14 @@ async function handleAccountConnected(
   await saveAccount(account);
   console.log('[GG Chat BG] Account connected:', account.email, 'tabId:', account.tabId);
   const state = await getFullState();
-  broadcastToTabs('STATE_UPDATED', state);
+  await broadcastToTabs('STATE_UPDATED', state);
 }
 
 async function handleAccountDisconnected(payload: AccountDisconnectedPayload): Promise<void> {
   await removeAccount(payload.accountId);
   await refreshBadge();
   const state = await getFullState();
-  broadcastToTabs('STATE_UPDATED', state);
+  await broadcastToTabs('STATE_UPDATED', state);
 }
 
 async function handleGetState(): Promise<unknown> {
@@ -135,7 +135,7 @@ async function handleGetState(): Promise<unknown> {
 async function handleUpdateSettings(payload: Partial<ExtensionSettings>): Promise<void> {
   await updateSettings(payload);
   const state = await getFullState();
-  broadcastToTabs('STATE_UPDATED', state);
+  await broadcastToTabs('STATE_UPDATED', state);
 }
 
 /** Update extension icon badge with current unread count */

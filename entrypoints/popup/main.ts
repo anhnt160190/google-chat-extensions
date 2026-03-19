@@ -1,6 +1,6 @@
 import type { ExtensionState, ChatMessage, AccountInfo, ExtensionSettings } from '@/utils/types';
 import { getFullState } from '@/utils/storage-manager';
-import { sendToBackground } from '@/utils/message-bus';
+import { sendToBackground, onMessage } from '@/utils/message-bus';
 import { getInitials, formatRelativeTime, escapeHtml, getLatestPerConversation } from '@/utils/format-helpers';
 import { POPUP_CSS } from './popup-styles';
 
@@ -21,6 +21,12 @@ async function init() {
     console.error('[GG Chat Popup] Failed to load state:', err);
     state = emptyState();
   }
+
+  // Listen for real-time state updates from background
+  onMessage<ExtensionState>('STATE_UPDATED', (newState) => {
+    state = newState;
+    render();
+  });
 
   render();
 }
@@ -145,6 +151,7 @@ function renderSettings(): string {
       <input type="checkbox" class="toggle" data-setting="bubbleEnabled" ${s.bubbleEnabled ? 'checked' : ''} />
     </div>
     <button class="reset-btn" data-action="reset-position">Reset bubble position</button>
+    <button class="add-account-btn" data-action="export-logs">Export debug logs</button>
   `;
 }
 
@@ -199,6 +206,24 @@ function bindEvents() {
   // Reset position
   app.querySelector('[data-action="reset-position"]')?.addEventListener('click', async () => {
     await sendToBackground('UPDATE_SETTINGS', { bubblePosition: { x: -1, y: -1 } });
+  });
+
+  // Export debug logs
+  app.querySelector('[data-action="export-logs"]')?.addEventListener('click', () => {
+    const debugData = {
+      exportedAt: new Date().toISOString(),
+      unreadCount: state.unreadCount,
+      accounts: state.accounts,
+      messages: state.messages,
+      settings: state.settings,
+    };
+    const blob = new Blob([JSON.stringify(debugData, null, 2)], { type: 'application/json' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `gg-chat-debug-${Date.now()}.json`;
+    a.click();
+    URL.revokeObjectURL(url);
   });
 }
 

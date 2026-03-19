@@ -24,20 +24,25 @@ export function sendToTab<T = unknown>(
 }
 
 /**
- * Broadcast a typed message to all tabs.
- * Used by the service worker to notify all bubble content scripts.
+ * Broadcast a typed message to all content scripts AND extension pages (popup, options).
+ * Uses tabs.sendMessage for content scripts and runtime.sendMessage for extension pages.
  */
 export async function broadcastToTabs<T = unknown>(
   type: MessageType,
   payload: T,
 ): Promise<void> {
+  const message = { type, payload } as RuntimeMessage<T>;
+
   const tabs = await browser.tabs.query({});
-  for (const tab of tabs) {
-    if (tab.id) {
-      // Ignore errors for tabs where content script isn't injected
-      browser.tabs.sendMessage(tab.id, { type, payload } as RuntimeMessage<T>).catch(() => {});
-    }
-  }
+  const tabPromises = tabs
+    .filter((tab) => tab.id)
+    .map((tab) => browser.tabs.sendMessage(tab.id!, message).catch(() => {}));
+
+  // Also notify extension pages (popup, options) — runtime.sendMessage
+  // only reaches extension contexts, not content scripts, so no duplicates
+  const runtimePromise = browser.runtime.sendMessage(message).catch(() => {});
+
+  await Promise.all([...tabPromises, runtimePromise]);
 }
 
 type MessageHandler<T = unknown> = (
