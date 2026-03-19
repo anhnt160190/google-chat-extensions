@@ -1,0 +1,10 @@
+.claude
+docs
+plans
+CLAUDE.md
+
+node_modules
+.output
+.wxt
+dist
+*.log
